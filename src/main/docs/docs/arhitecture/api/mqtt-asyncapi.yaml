@@ -1,0 +1,151 @@
+asyncapi: 3.0.0
+info:
+  title: Экосистема «Тёплый дом» — MQTT API
+  version: 1.0.0
+  description: |
+    Асинхронное взаимодействие микросервисов через MQTT-брокер (Mosquitto).
+    Описывает публикацию показаний датчиков и отправку команд устройствам.
+
+servers:
+  mqtt:
+    host: mqtt:1883
+    protocol: mqtt
+    description: MQTT-брокер (Mosquitto) внутри Docker-сети
+
+channels:
+  telemetry/readings:
+    address: telemetry/readings
+    description: |
+      Показания датчиков (температура, влажность и т.д.).
+      Публикуются устройствами/датчиками, потребляются Telemetry Service и Automation Service.
+    messages:
+      reading:
+        name: TelemetryReading
+        title: Показание датчика
+        summary: Одно измерение с датчика
+        contentType: application/json
+        payload:
+          type: object
+          required:
+            - device_id
+            - metric
+            - value
+          properties:
+            device_id:
+              type: integer
+              format: int64
+              description: Идентификатор устройства
+              example: 1
+            metric:
+              type: string
+              description: Название метрики
+              enum:
+                - temperature
+                - humidity
+                - pressure
+                - power
+              example: temperature
+            value:
+              type: number
+              format: float
+              description: Значение показания
+              example: 22.5
+            unit:
+              type: string
+              description: Единица измерения
+              enum:
+                - celsius
+                - percent
+                - hPa
+                - watt
+              example: celsius
+        examples:
+          - name: temperature
+            summary: Показание температуры
+            payload:
+              device_id: 1
+              metric: temperature
+              value: 22.5
+              unit: celsius
+          - name: humidity
+            summary: Показание влажности
+            payload:
+              device_id: 2
+              metric: humidity
+              value: 45.0
+              unit: percent
+
+  devices/{deviceId}/commands:
+    address: devices/{deviceId}/commands
+    description: |
+      Команды для конкретного устройства.
+      Публикуются Device Service и Automation Service, потребляются устройствами.
+    parameters:
+      deviceId:
+        description: Идентификатор устройства
+        location: $message.payload#/device_id
+    messages:
+      command:
+        name: DeviceCommand
+        title: Команда устройству
+        summary: Команда на выполнение действия
+        contentType: application/json
+        payload:
+          type: object
+          required:
+            - device_id
+            - action
+          properties:
+            device_id:
+              type: integer
+              format: int64
+              description: Идентификатор устройства
+              example: 1
+            action:
+              type: string
+              description: Действие
+              enum:
+                - TURN_ON
+                - TURN_OFF
+                - SET_TARGET
+                - OPEN
+                - CLOSE
+              example: TURN_ON
+            payload:
+              type: object
+              description: Дополнительные параметры команды
+              additionalProperties: true
+              example:
+                target_temp: 24.0
+        examples:
+          - name: turnOn
+            summary: Включить устройство
+            payload:
+              device_id: 1
+              action: TURN_ON
+          - name: setTarget
+            summary: Установить целевую температуру
+            payload:
+              device_id: 1
+              action: SET_TARGET
+              payload:
+                target_temp: 24.0
+
+operations:
+  publishReading:
+    action: receive
+    channel:
+      $ref: '#/channels/telemetry~1readings'
+    summary: Получение показаний датчиков
+    description: |
+      Telemetry Service и Automation Service подписываются на этот топик
+      для получения показаний датчиков.
+
+  publishCommand:
+    action: send
+    channel:
+      $ref: '#/channels/devices~1{deviceId}~1commands'
+    summary: Отправка команды устройству
+    description: |
+      Device Service и Automation Service публикуют команды в этот топик
+      для управления устройствами.

@@ -1,0 +1,180 @@
+openapi: 3.0.3
+info:
+  title: Device Service API
+  description: Управление устройствами умного дома
+  version: 1.0.0
+servers:
+  - url: https://api.warmhouse.local/devices
+paths:
+  /devices/{deviceId}:
+    get:
+      summary: Получение информации об устройстве
+      operationId: getDevice
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Устройство найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+              example:
+                id: 42
+                house_id: 7
+                type_id: 1
+                serial_number: "SN-2024-00042"
+                status: "ONLINE"
+        '404':
+          description: Устройство не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: "DEVICE_NOT_FOUND"
+                message: "Устройство с id=42 не найдено"
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /devices/{deviceId}/state:
+    patch:
+      summary: Обновление состояния устройства
+      operationId: updateDeviceState
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [ONLINE, OFFLINE, UNKNOWN]
+            example:
+              status: "OFFLINE"
+      responses:
+        '200':
+          description: Состояние обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+              example:
+                id: 42
+                house_id: 7
+                type_id: 1
+                serial_number: "SN-2024-00042"
+                status: "OFFLINE"
+        '404':
+          description: Устройство не найдено
+        '400':
+          description: Некорректный статус
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /devices/{deviceId}/commands:
+    post:
+      summary: Отправка команды устройству
+      operationId: sendCommand
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [TURN_ON, TURN_OFF, SET_TARGET, OPEN, CLOSE]
+                payload:
+                  type: object
+                  additionalProperties: true
+            example:
+              action: "SET_TARGET"
+              payload:
+                target_temp_c: 22.5
+      responses:
+        '202':
+          description: Команда принята в обработку
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+              example:
+                id: 1001
+                device_id: 42
+                action: "SET_TARGET"
+                status: "PENDING"
+        '404':
+          description: Устройство не найдено
+        '400':
+          description: Некорректная команда
+        '500':
+          description: Внутренняя ошибка сервера
+
+components:
+  schemas:
+    Device:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        house_id:
+          type: integer
+          format: int64
+        type_id:
+          type: integer
+          format: int64
+        serial_number:
+          type: string
+        status:
+          type: string
+          enum: [ONLINE, OFFLINE, UNKNOWN]
+    Command:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        device_id:
+          type: integer
+          format: int64
+        action:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, SENT, DONE, FAILED]
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string

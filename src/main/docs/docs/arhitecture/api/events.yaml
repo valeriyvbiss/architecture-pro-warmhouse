@@ -1,0 +1,104 @@
+asyncapi: 3.0.0
+info:
+  title: Smart Home Events
+  description: Асинхронные события экосистемы «Тёплый дом»
+  version: 1.0.0
+servers:
+  mqtt:
+    host: broker.warmhouse.local:1883
+    protocol: mqtt
+channels:
+  telemetry/readings:
+    address: telemetry/readings
+    messages:
+      readingPublished:
+        $ref: '#/components/messages/ReadingPublished'
+  devices/commands:
+    address: devices/commands
+    messages:
+      commandSent:
+        $ref: '#/components/messages/CommandSent'
+  automation/events:
+    address: automation/events
+    messages:
+      scenarioTriggered:
+        $ref: '#/components/messages/ScenarioTriggered'
+operations:
+  publishReading:
+    action: send
+    channel:
+      $ref: '#/channels/telemetry/readings'
+    messages:
+      - $ref: '#/components/messages/ReadingPublished'
+  sendCommand:
+    action: send
+    channel:
+      $ref: '#/channels/devices/commands'
+    messages:
+      - $ref: '#/components/messages/CommandSent'
+components:
+  messages:
+    ReadingPublished:
+      name: ReadingPublished
+      title: Показание телеметрии опубликовано
+      payload:
+        type: object
+        properties:
+          device_id:
+            type: integer
+            format: int64
+          metric:
+            type: string
+          value:
+            type: number
+          unit:
+            type: string
+          recorded_at:
+            type: string
+            format: date-time
+      examples:
+        - payload:
+            device_id: 42
+            metric: "temperature"
+            value: 22.5
+            unit: "celsius"
+            recorded_at: "2024-01-15T10:30:00Z"
+    CommandSent:
+      name: CommandSent
+      title: Команда отправлена устройству
+      payload:
+        type: object
+        properties:
+          device_id:
+            type: integer
+            format: int64
+          action:
+            type: string
+          payload:
+            type: object
+            additionalProperties: true
+      examples:
+        - payload:
+            device_id: 42
+            action: "TURN_ON"
+            payload: {}
+    ScenarioTriggered:
+      name: ScenarioTriggered
+      title: Сценарий сработал
+      payload:
+        type: object
+        properties:
+          scenario_id:
+            type: integer
+            format: int64
+          house_id:
+            type: integer
+            format: int64
+          rule_id:
+            type: integer
+            format: int64
+      examples:
+        - payload:
+            scenario_id: 10
+            house_id: 7
+            rule_id: 55

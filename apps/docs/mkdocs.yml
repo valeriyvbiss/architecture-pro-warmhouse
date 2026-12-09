@@ -1,0 +1,11 @@
+site_name: Система «Тёплый дом»
+theme: readthedocs
+markdown_extensions:
+  - md_in_html
+  - plantuml_markdown
+plugins:
+  - search
+  - plantuml:
+      puml_url: https://www.plantuml.com/plantuml      # сервер рендера (облако PlantUML)
+      puml_keyword: puml                               # фегмент кода активируется словом «puml»
+      verbose: true

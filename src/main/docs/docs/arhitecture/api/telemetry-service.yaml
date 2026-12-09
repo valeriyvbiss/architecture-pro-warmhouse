@@ -1,0 +1,108 @@
+openapi: 3.0.3
+info:
+  title: Telemetry Service API
+  description: Чтение показаний телеметрии
+  version: 1.0.0
+servers:
+  - url: https://api.warmhouse.local/telemetry
+paths:
+  /telemetry/devices/{deviceId}/current:
+    get:
+      summary: Текущее показание устройства
+      operationId: getCurrentTelemetry
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Текущее показание
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryData'
+              example:
+                id: 5001
+                device_id: 42
+                metric: "temperature"
+                value: 22.5
+                unit: "celsius"
+                recorded_at: "2024-01-15T10:30:00Z"
+        '404':
+          description: Показания не найдены
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /telemetry/devices/{deviceId}/history:
+    get:
+      summary: История показаний устройства
+      operationId: getTelemetryHistory
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Список показаний
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TelemetryData'
+              example:
+                - id: 5001
+                  device_id: 42
+                  metric: "temperature"
+                  value: 22.5
+                  unit: "celsius"
+                  recorded_at: "2024-01-15T10:30:00Z"
+                - id: 5002
+                  device_id: 42
+                  metric: "temperature"
+                  value: 22.8
+                  unit: "celsius"
+                  recorded_at: "2024-01-15T10:35:00Z"
+        '404':
+          description: Устройство не найдено
+        '500':
+          description: Внутренняя ошибка сервера
+
+components:
+  schemas:
+    TelemetryData:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        device_id:
+          type: integer
+          format: int64
+        metric:
+          type: string
+        value:
+          type: number
+        unit:
+          type: string
+        recorded_at:
+          type: string
+          format: date-time

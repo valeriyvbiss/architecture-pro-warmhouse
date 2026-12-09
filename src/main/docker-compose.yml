@@ -1,0 +1,108 @@
+﻿services:
+  mqtt:
+    image: eclipse-mosquitto:2
+    container_name: warmhouse-mqtt
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./broker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h localhost -t '$$SYS/#' -C 1 -W 2 >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - warmhouse-network
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: warmhouse-api-gateway
+    environment:
+      PORT: "8080"
+      IDENTITY_SERVICE_URL: "http://identity-service:8081"
+      DEVICE_SERVICE_URL: "http://device-service:8082"
+      CONTROL_SERVICE_URL: "http://home-control-service:8083"
+      TELEMETRY_SERVICE_URL: "http://telemetry-service:8085"
+    ports:
+      - "8090:8080"
+    networks:
+      - warmhouse-network
+
+  identity-service:
+    build: ./identity-service
+    container_name: warmhouse-identity
+    environment:
+      PORT: "8081"
+      DATABASE_URL: "postgres://smarthome:smarthome@smarthome-postgres:5432/smarthome"
+    ports:
+      - "8091:8081"
+    networks:
+      - warmhouse-network
+
+  device-service:
+    build: ./device-service
+    container_name: warmhouse-device
+    environment:
+      PORT: "8082"
+      DATABASE_URL: "postgres://smarthome:smarthome@smarthome-postgres:5432/smarthome"
+      MQTT_BROKER_URL: "tcp://warmhouse-mqtt:1883"
+    ports:
+      - "8082:8082"
+    networks:
+      - warmhouse-network
+
+  home-control-service:
+    build: ./home-control-service
+    container_name: warmhouse-control
+    environment:
+      PORT: "8083"
+      DATABASE_URL: "postgres://smarthome:smarthome@smarthome-postgres:5432/smarthome"
+      DEVICE_SERVICE_URL: "http://device-service:8082"
+    ports:
+      - "8083:8083"
+    networks:
+      - warmhouse-network
+
+  automation-service:
+    build: ./automation-service
+    container_name: warmhouse-automation
+    environment:
+      PORT: "8084"
+      DATABASE_URL: "postgres://smarthome:smarthome@smarthome-postgres:5432/smarthome"
+      MQTT_BROKER_URL: "tcp://warmhouse-mqtt:1883"
+    ports:
+      - "8084:8084"
+    networks:
+      - warmhouse-network
+
+  telemetry-service:
+    build: ./telemetry-service
+    container_name: warmhouse-telemetry
+    environment:
+      PORT: "8085"
+      DATABASE_URL: "postgres://smarthome:smarthome@smarthome-postgres:5432/smarthome"
+      MQTT_BROKER_URL: "tcp://warmhouse-mqtt:1883"
+    ports:
+      - "8085:8085"
+    networks:
+      - warmhouse-network
+
+  catalog-service:
+    build: ./catalog-service
+    container_name: warmhouse-catalog
+    environment:
+      PORT: "8086"
+      DATABASE_URL: "postgres://smarthome:smarthome@smarthome-postgres:5432/smarthome"
+    ports:
+      - "8086:8086"
+    networks:
+      - warmhouse-network
+
+networks:
+  warmhouse-network:
+    external: true
+    name: warmhouse-network
+
+
+
